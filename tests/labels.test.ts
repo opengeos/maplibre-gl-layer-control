@@ -167,6 +167,24 @@ describe("labels option", () => {
     ).toEqual(["Cancel", "Remove"]);
   });
 
+  it("translates the type badges of the Background Layers panel", () => {
+    const badges = (options: Options) => {
+      const { control, container } = mount(["water", "user-a"], {
+        basemapLayerIds: ["water"],
+        ...options,
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (control as any).openBackgroundLegend();
+      return Array.from(
+        container.querySelectorAll(".background-legend-layer-type"),
+      ).map((el) => el.textContent);
+    };
+    expect(badges({})).toEqual(["fill"]);
+    expect(
+      badges({ labels: { layerTypeBadges: { fill: "riempimento" } } }),
+    ).toEqual(["riempimento"]);
+  });
+
   it("uses translated style property names, falling back to English", () => {
     const { control } = mount(["user-a"], { labels: italian as never });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

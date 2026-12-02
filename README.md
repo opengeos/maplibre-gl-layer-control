@@ -439,7 +439,7 @@ const layerControl = new LayerControl({
 
 - The full list of keys, with their English text, is the `LayerControlLabels` type; `DEFAULT_LABELS` is exported too.
 - `background` changes only the displayed name of the Background row: its ID in `layerStates` stays `"Background"`.
-- `layerTypeNames` and `styleProperties` are merged entry by entry, so you can override a single layer type or property.
+- `layerTypeNames`, `layerTypeBadges` (the type tags in the Background Layers panel) and `styleProperties` are merged entry by entry, so you can override a single layer type or property.
 - The [translated-labels](./examples/translated-labels) example has a complete Italian translation (`labels-it.ts`).
 
 ### Custom Layer Adapters

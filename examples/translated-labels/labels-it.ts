@@ -69,6 +69,18 @@ export const labelsIt: Partial<LayerControlLabels> = {
   },
   styleControlsNotImplemented: (layerType) =>
     `I controlli di stile per i livelli ${layerType} non sono ancora disponibili.`,
+  layerTypeBadges: {
+    background: 'sfondo',
+    fill: 'riempimento',
+    line: 'linea',
+    symbol: 'simbolo',
+    circle: 'cerchio',
+    raster: 'raster',
+    'fill-extrusion': 'estrusione',
+    heatmap: 'densità',
+    hillshade: 'ombreggiatura',
+    'color-relief': 'rilievo a colori',
+  },
   styleProperties: {
     'fill-color': 'Colore di riempimento',
     'fill-opacity': 'Opacità del riempimento',

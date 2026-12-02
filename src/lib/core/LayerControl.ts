@@ -2936,7 +2936,8 @@ export class LayerControl implements IControl {
         // Layer type indicator
         const typeIndicator = document.createElement("span");
         typeIndicator.className = "background-legend-layer-type";
-        typeIndicator.textContent = layer.type;
+        typeIndicator.textContent =
+          this.labels.layerTypeBadges[layer.type] ?? layer.type;
 
         layerRow.appendChild(checkbox);
 

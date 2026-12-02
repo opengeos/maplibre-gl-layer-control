@@ -98,6 +98,11 @@ export interface LayerControlLabels {
   >;
   styleControlsNotImplemented: (layerType: string) => string;
   /**
+   * Type badges in the Background Layers panel, keyed by MapLibre layer type
+   * (for example `line: "Linea"`). Types left out show the type itself.
+   */
+  layerTypeBadges: Partial<Record<string, string>>;
+  /**
    * Names of the style properties in the editor, keyed by MapLibre property
    * (for example `"fill-color": "Colore di riempimento"`). Properties left out
    * keep their English name.
@@ -209,6 +214,7 @@ export const DEFAULT_LABELS: LayerControlLabels = {
   },
   styleControlsNotImplemented: (layerType) =>
     `Style controls for ${layerType} layers not yet implemented.`,
+  layerTypeBadges: {},
   styleProperties: {},
   editExactValueTitle: (propertyLabel) =>
     `Click to enter an exact ${propertyLabel.toLowerCase()}`,
@@ -260,8 +266,8 @@ export const DEFAULT_LABELS: LayerControlLabels = {
 };
 
 /**
- * Merge user labels over the English defaults. `layerTypeNames` and
- * `styleProperties` are merged one level deeper, so an app can override a
+ * Merge user labels over the English defaults. `layerTypeNames`,
+ * `layerTypeBadges` and `styleProperties` are merged one level deeper, so an app can override a
  * single entry.
  */
 export function resolveLabels(
@@ -274,6 +280,10 @@ export function resolveLabels(
     layerTypeNames: {
       ...DEFAULT_LABELS.layerTypeNames,
       ...labels.layerTypeNames,
+    },
+    layerTypeBadges: {
+      ...DEFAULT_LABELS.layerTypeBadges,
+      ...labels.layerTypeBadges,
     },
     styleProperties: {
       ...DEFAULT_LABELS.styleProperties,
