@@ -129,6 +129,8 @@ export interface LayerControlLabels {
   patternCurrentExpression: string;
   /** Option that removes the fill pattern. */
   patternNone: string;
+  /** Option for a pattern the style references but has not loaded. */
+  patternOptionNotLoaded: (patternName: string) => string;
   noImagesInStyle: string;
   patternMixedNonSdf: string;
   patternMixed: string;
@@ -146,6 +148,27 @@ export interface LayerControlLabels {
   removeLayerConfirm: string;
   cancel: string;
   remove: string;
+}
+
+/**
+ * What the `labels` option accepts: any subset of `LayerControlLabels`, where
+ * `layerTypeNames` may also give only some layer types.
+ */
+export type LayerControlLabelOverrides = Partial<
+  Omit<LayerControlLabels, "layerTypeNames">
+> & {
+  layerTypeNames?: Partial<LayerControlLabels["layerTypeNames"]>;
+};
+
+/**
+ * Copy of `obj` without its `undefined` entries, so that a missing key in a
+ * locale object never replaces a default.
+ */
+function withoutUndefined<T extends object>(obj: T | undefined): Partial<T> {
+  if (!obj) return {};
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
 }
 
 /** The English strings the control uses when `labels` is not given. */
@@ -242,6 +265,7 @@ export const DEFAULT_LABELS: LayerControlLabels = {
   patternCurrentExpression:
     "Current: data-driven expression — select a pattern or None to replace it",
   patternNone: "None (solid fill)",
+  patternOptionNotLoaded: (patternName) => `${patternName} (not loaded)`,
   noImagesInStyle: "No images loaded in the map style.",
   patternMixedNonSdf:
     "Grouped layers use different patterns. Fill Color is disabled because at least one uses a non-SDF pattern. Selecting an option applies it to all.",
@@ -271,23 +295,23 @@ export const DEFAULT_LABELS: LayerControlLabels = {
  * single entry.
  */
 export function resolveLabels(
-  labels?: Partial<LayerControlLabels>,
+  labels?: LayerControlLabelOverrides,
 ): LayerControlLabels {
   if (!labels) return DEFAULT_LABELS;
   return {
     ...DEFAULT_LABELS,
-    ...labels,
+    ...withoutUndefined(labels),
     layerTypeNames: {
       ...DEFAULT_LABELS.layerTypeNames,
-      ...labels.layerTypeNames,
+      ...withoutUndefined(labels.layerTypeNames),
     },
     layerTypeBadges: {
       ...DEFAULT_LABELS.layerTypeBadges,
-      ...labels.layerTypeBadges,
+      ...withoutUndefined(labels.layerTypeBadges),
     },
     styleProperties: {
       ...DEFAULT_LABELS.styleProperties,
-      ...labels.styleProperties,
+      ...withoutUndefined(labels.styleProperties),
     },
   };
 }

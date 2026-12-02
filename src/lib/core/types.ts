@@ -1,5 +1,5 @@
 // MapLibre types are used implicitly via 'maplibre-gl' package
-import type { LayerControlLabels } from "./labels";
+import type { LayerControlLabelOverrides } from "./labels";
 
 /**
  * State for a single layer
@@ -289,7 +289,7 @@ export interface LayerControlOptions {
    * Replacement texts for the control's interface, to translate it. Strings
    * left out keep their English default (see `DEFAULT_LABELS`).
    */
-  labels?: Partial<LayerControlLabels>;
+  labels?: LayerControlLabelOverrides;
 }
 
 /**

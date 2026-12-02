@@ -252,7 +252,7 @@ function MapComponent() {
 | `onBackgroundPresetsChange` | `(presets: BackgroundPresets) => void` | `undefined` | Called whenever the saved preset set changes (created or deleted); applying a preset does not change the set, so it does not fire |
 | `onBackgroundVisibilityChange` | `(visible: boolean) => void` | `undefined` | Called when the Background (basemap) group is toggled via the checkbox; mirror it into your own store to keep external basemap UI in sync |
 | `onBackgroundOpacityChange` | `(opacity: number) => void` | `undefined` | Called when the Background (basemap) group opacity slider changes; mirror it into your own store to keep external basemap UI in sync |
-| `labels` | `Partial<LayerControlLabels>` | English strings | Replacement texts for the control's interface, to translate it. See [Translating the interface](#translating-the-interface) |
+| `labels` | `LayerControlLabelOverrides` | English strings | Replacement texts for the control's interface, to translate it. See [Translating the interface](#translating-the-interface) |
 
 ### LayerState
 

@@ -3987,7 +3987,12 @@ export class LayerControl implements IControl {
     };
 
     if (missing) {
-      addOption(current as string, `${current} (not loaded)`, undefined, true);
+      addOption(
+        current as string,
+        this.labels.patternOptionNotLoaded(String(current)),
+        undefined,
+        true,
+      );
     }
     addOption(null, this.labels.patternNone);
     images.forEach(({ id, image }) => addOption(id, id, image));
@@ -4447,9 +4452,6 @@ export class LayerControl implements IControl {
   }
 
   /**
-   * Create a color control
-   */
-  /**
    * Name of a style property in the editor: the translation from
    * `labels.styleProperties` when given, otherwise the built-in English name.
    */
@@ -4457,6 +4459,9 @@ export class LayerControl implements IControl {
     return this.labels.styleProperties[property] ?? fallback;
   }
 
+  /**
+   * Create a color control
+   */
   private createColorControl(
     container: HTMLElement,
     layerId: string,
@@ -4766,7 +4771,7 @@ export class LayerControl implements IControl {
             .find((entry) => "expressionOf" in entry)?.expressionOf;
 
     let reason = this.getDependencyReason(targetIds, spec.property);
-    if (!reason && expressionOf) {
+    if (reason === null && expressionOf) {
       const owner = STYLE_PROPERTY_SPEC_BY_PROPERTY[expressionOf];
       const ownerLabel =
         owner && owner.kind !== "pattern"
@@ -4808,7 +4813,8 @@ export class LayerControl implements IControl {
     reason: string | null,
   ): void {
     let reasonEl = group.querySelector<HTMLElement>(".style-control-reason");
-    if (reason) {
+    // Any string, even an empty translation, marks the control unavailable.
+    if (reason !== null) {
       group.dataset.unavailableReason = reason;
       group.title = reason;
       if (!reasonEl) {

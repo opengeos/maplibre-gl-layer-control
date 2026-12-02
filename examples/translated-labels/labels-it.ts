@@ -1,10 +1,10 @@
-import type { LayerControlLabels } from '../../src/index';
+import type { LayerControlLabelOverrides } from '../../src/index';
 
 /**
  * Italian strings for the layer control. Pass them in the `labels` option;
  * any string left out keeps its English default.
  */
-export const labelsIt: Partial<LayerControlLabels> = {
+export const labelsIt: LayerControlLabelOverrides = {
   toggleButton: 'Controllo dei livelli',
   resizeHandle: 'Trascina per ridimensionare il pannello',
   panelTitle: 'Livelli',
@@ -130,6 +130,7 @@ export const labelsIt: Partial<LayerControlLabels> = {
   patternCurrentExpression:
     'Attuale: espressione basata sui dati. Scegli un motivo o "Nessuno" per sostituirla',
   patternNone: 'Nessuno (riempimento pieno)',
+  patternOptionNotLoaded: (patternName) => `${patternName} (non caricato)`,
   noImagesInStyle: 'Nessuna immagine caricata nello stile della mappa.',
   patternMixedNonSdf:
     "I livelli del gruppo usano motivi diversi. Il colore di riempimento è disattivato perché almeno uno usa un motivo non SDF. L'opzione scelta vale per tutti.",

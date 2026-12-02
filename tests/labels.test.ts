@@ -84,7 +84,7 @@ describe("resolveLabels", () => {
   });
 
   it("keeps defaults for the strings that are not overridden", () => {
-    const labels = resolveLabels(italian as never);
+    const labels = resolveLabels(italian);
     expect(labels.panelTitle).toBe("Livelli");
     expect(labels.close).toBe("Close");
     expect(labels.opacityTitle(40)).toBe("Opacità: 40%");
@@ -92,6 +92,32 @@ describe("resolveLabels", () => {
       ...DEFAULT_LABELS.layerTypeNames,
       fill: "Riempimento",
     });
+  });
+});
+
+describe("resolveLabels edge cases", () => {
+  it("ignores undefined overrides instead of replacing the defaults", () => {
+    const labels = resolveLabels({
+      opacityTitle: undefined,
+      panelTitle: undefined,
+      styleProperties: { "fill-color": undefined },
+      layerTypeNames: { line: undefined },
+    });
+    expect(labels.opacityTitle(40)).toBe("Opacity: 40%");
+    expect(labels.panelTitle).toBe("Layers");
+    expect(labels.layerTypeNames.line).toBe("Line");
+    expect("fill-color" in labels.styleProperties).toBe(false);
+  });
+
+  it("translates the option for a pattern that is not loaded", () => {
+    expect(DEFAULT_LABELS.patternOptionNotLoaded("dots")).toBe(
+      "dots (not loaded)",
+    );
+    expect(
+      resolveLabels({
+        patternOptionNotLoaded: (name) => `${name} (non caricato)`,
+      }).patternOptionNotLoaded("dots"),
+    ).toBe("dots (non caricato)");
   });
 });
 
@@ -121,7 +147,7 @@ describe("labels option", () => {
   it("renders the strings passed in labels", () => {
     const { container, control } = mount(["water", "user-a"], {
       basemapLayerIds: ["water"],
-      labels: italian as never,
+      labels: italian,
     });
     expect(header(container)).toEqual({
       toggle: "Controllo livelli",
@@ -145,12 +171,27 @@ describe("labels option", () => {
   });
 
   it("translates the context menu and the remove confirmation", () => {
-    const { control } = mount(["user-a"], { labels: italian as never });
+    const { control } = mount(["user-a"], { labels: italian });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const internal = control as any;
     const menu: HTMLElement = internal.createContextMenu();
     expect(menu.textContent).toContain("Rinomina");
     expect(menu.textContent).toContain("Zoom to Layer");
+  });
+
+  it("keeps a control disabled when its translated reason is empty", () => {
+    const { control } = mount(["user-a"], { labels: italian });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const internal = control as any;
+    const group = document.createElement("div");
+    const input = document.createElement("input");
+    group.appendChild(input);
+    internal.setControlUnavailableReason(group, "");
+    expect(group.dataset.unavailableReason).toBe("");
+    expect(group.classList.contains("style-control-group-disabled")).toBe(true);
+    expect(input.disabled).toBe(true);
+    internal.setControlUnavailableReason(group, null);
+    expect(group.dataset.unavailableReason).toBeUndefined();
 
     const confirmHost = document.createElement("div");
     // jsdom has no scrollIntoView, which the confirmation calls.
@@ -186,7 +227,7 @@ describe("labels option", () => {
   });
 
   it("uses translated style property names, falling back to English", () => {
-    const { control } = mount(["user-a"], { labels: italian as never });
+    const { control } = mount(["user-a"], { labels: italian });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const internal = control as any;
     expect(internal.styleLabel("fill-color", "Fill Color")).toBe(
