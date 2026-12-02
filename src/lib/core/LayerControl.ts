@@ -18,6 +18,8 @@ import type {
   BackgroundPresets,
 } from "./types";
 import { CustomLayerRegistry } from "./CustomLayerRegistry";
+import { resolveLabels } from "./labels";
+import type { LayerControlLabels } from "./labels";
 import {
   getLayerType,
   getLayerOpacity,
@@ -149,7 +151,11 @@ export class LayerControl implements IControl {
   private backgroundPresetStorageKey: string;
   private onBackgroundPresetsChange?: (presets: BackgroundPresets) => void;
 
+  // User-facing strings (English defaults merged with options.labels)
+  private labels: LayerControlLabels;
+
   constructor(options: LayerControlOptions = {}) {
+    this.labels = resolveLabels(options.labels);
     this.minPanelWidth = options.panelMinWidth || 240;
     this.maxPanelWidth = options.panelMaxWidth || 960;
     this.initialPanelWidth = options.panelWidth || 350;
@@ -489,7 +495,7 @@ export class LayerControl implements IControl {
         this.state.layerStates["Background"] = {
           visible: true,
           opacity: 1.0,
-          name: "Background",
+          name: this.labels.background,
         };
       }
 
@@ -534,7 +540,7 @@ export class LayerControl implements IControl {
         this.state.layerStates["Background"] = {
           visible: true,
           opacity: 1.0,
-          name: "Background",
+          name: this.labels.background,
         };
       }
 
@@ -816,8 +822,8 @@ export class LayerControl implements IControl {
   private createToggleButton(): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.title = "Layer Control";
-    button.setAttribute("aria-label", "Layer Control");
+    button.title = this.labels.toggleButton;
+    button.setAttribute("aria-label", this.labels.toggleButton);
 
     // Create layers icon (SVG)
     const icon = document.createElement("span");
@@ -878,7 +884,7 @@ export class LayerControl implements IControl {
   private createResizeHandle(side: "left" | "right"): HTMLDivElement {
     const handle = document.createElement("div");
     handle.className = `layer-control-resize-handle layer-control-resize-handle-${side}`;
-    handle.title = "Drag to resize panel";
+    handle.title = this.labels.resizeHandle;
     handle.setAttribute("role", "separator");
     handle.setAttribute("aria-orientation", "vertical");
     this.resizeHandleEls.push(handle);
@@ -1105,8 +1111,8 @@ export class LayerControl implements IControl {
     const showAllBtn = document.createElement("button");
     showAllBtn.type = "button";
     showAllBtn.className = "layer-control-action-btn";
-    showAllBtn.textContent = "Show All";
-    showAllBtn.title = "Show all layers";
+    showAllBtn.textContent = this.labels.showAll;
+    showAllBtn.title = this.labels.showAllTitle;
     showAllBtn.addEventListener("click", () =>
       this.setAllLayersVisibility(true),
     );
@@ -1114,8 +1120,8 @@ export class LayerControl implements IControl {
     const hideAllBtn = document.createElement("button");
     hideAllBtn.type = "button";
     hideAllBtn.className = "layer-control-action-btn";
-    hideAllBtn.textContent = "Hide All";
-    hideAllBtn.title = "Hide all layers";
+    hideAllBtn.textContent = this.labels.hideAll;
+    hideAllBtn.title = this.labels.hideAllTitle;
     hideAllBtn.addEventListener("click", () =>
       this.setAllLayersVisibility(false),
     );
@@ -1164,7 +1170,7 @@ export class LayerControl implements IControl {
 
     const title = document.createElement("span");
     title.className = "layer-control-panel-title";
-    title.textContent = "Layers";
+    title.textContent = this.labels.panelTitle;
     header.appendChild(title);
 
     return header;
@@ -1377,7 +1383,7 @@ export class LayerControl implements IControl {
       current = this.state.layerStates.Background = {
         visible: state.visible ?? true,
         opacity: state.opacity ?? 1,
-        name: state.name ?? "Background",
+        name: state.name ?? this.labels.background,
       };
       this.buildLayerItems();
     }
@@ -1401,7 +1407,9 @@ export class LayerControl implements IControl {
       );
       if (slider) {
         slider.value = String(current.opacity);
-        slider.title = `Opacity: ${Math.round(current.opacity * 100)}%`;
+        slider.title = this.labels.opacityTitle(
+          Math.round(current.opacity * 100),
+        );
       }
       const name = item.querySelector<HTMLElement>(
         ":scope > .layer-control-row > .layer-control-name",
@@ -1639,7 +1647,7 @@ export class LayerControl implements IControl {
       symbol.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">
         <path d="M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z" fill="#f2c94c" stroke="#b8902a" stroke-width="1"/>
       </svg>`;
-      symbol.title = "Layer group";
+      symbol.title = this.labels.layerGroup;
       row.appendChild(symbol);
     }
 
@@ -1715,10 +1723,14 @@ export class LayerControl implements IControl {
     ) as HTMLButtonElement | null;
     if (toggle) {
       toggle.setAttribute("aria-expanded", String(!group.collapsed));
-      toggle.title = group.collapsed ? "Expand group" : "Collapse group";
+      toggle.title = group.collapsed
+        ? this.labels.expandGroup
+        : this.labels.collapseGroup;
       toggle.setAttribute(
         "aria-label",
-        `${group.collapsed ? "Expand" : "Collapse"} ${group.name}`,
+        group.collapsed
+          ? this.labels.expandGroupAriaLabel(group.name)
+          : this.labels.collapseGroupAriaLabel(group.name),
       );
     }
 
@@ -1738,7 +1750,7 @@ export class LayerControl implements IControl {
     ) as HTMLInputElement | null;
     if (opacity) {
       opacity.value = String(group.opacity);
-      opacity.title = `Opacity: ${Math.round(group.opacity * 100)}%`;
+      opacity.title = this.labels.opacityTitle(Math.round(group.opacity * 100));
     }
   }
 
@@ -1918,7 +1930,7 @@ export class LayerControl implements IControl {
       opacity.max = "1";
       opacity.step = "0.01";
       opacity.value = String(state.opacity);
-      opacity.title = `Opacity: ${Math.round(state.opacity * 100)}%`;
+      opacity.title = this.labels.opacityTitle(Math.round(state.opacity * 100));
 
       // Handle slider interaction tracking
       opacity.addEventListener("mousedown", () => {
@@ -1930,7 +1942,9 @@ export class LayerControl implements IControl {
 
       opacity.addEventListener("input", () => {
         this.changeLayerOpacity(layerId, parseFloat(opacity.value));
-        opacity.title = `Opacity: ${Math.round(parseFloat(opacity.value) * 100)}%`;
+        opacity.title = this.labels.opacityTitle(
+          Math.round(parseFloat(opacity.value) * 100),
+        );
       });
 
       // Double-click to enter an exact opacity percentage (0-100)
@@ -2013,7 +2027,7 @@ export class LayerControl implements IControl {
           getLayerColor(this.map, layerId, layerType),
           getLayerSymbolStyle(this.map, layerId, layerType),
         );
-        symbol.title = `Layer type: ${layerType}`;
+        symbol.title = this.labels.layerType(layerType);
         delete symbol.dataset.categorized;
         if (layerType === "fill") symbol.dataset.previewLayerId = layerId;
       }
@@ -2023,7 +2037,10 @@ export class LayerControl implements IControl {
     symbol.innerHTML = createCategorizedSymbolSVG(16);
     symbol.dataset.categorized = "true";
     delete symbol.dataset.previewLayerId;
-    symbol.title = `Categorized by ${result.property} (${result.categories.length} classes)`;
+    symbol.title = this.labels.categorizedBy(
+      result.property,
+      result.categories.length,
+    );
 
     const toggle = document.createElement("button");
     toggle.type = "button";
@@ -2054,8 +2071,15 @@ export class LayerControl implements IControl {
       item.classList.toggle("categories-expanded", expanded);
       container.hidden = !expanded;
       toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.title = expanded ? "Hide categories" : "Show categories";
-      toggle.setAttribute("aria-label", `${expanded ? "Hide" : "Show"} categories for ${displayName}`);
+      toggle.title = expanded
+        ? this.labels.hideCategories
+        : this.labels.showCategories;
+      toggle.setAttribute(
+        "aria-label",
+        expanded
+          ? this.labels.hideCategoriesAriaLabel(displayName)
+          : this.labels.showCategoriesAriaLabel(displayName),
+      );
     };
     setExpanded(this.state.expandedCategoryLayers.has(layerId));
     toggle.addEventListener("click", (event) => {
@@ -2084,7 +2108,7 @@ export class LayerControl implements IControl {
       const symbolContainer = document.createElement("span");
       symbolContainer.className = "layer-control-symbol";
       symbolContainer.innerHTML = svgMarkup;
-      symbolContainer.title = `Layer type: ${symbolType}`;
+      symbolContainer.title = this.labels.layerType(symbolType);
 
       return symbolContainer;
     }
@@ -2101,7 +2125,7 @@ export class LayerControl implements IControl {
     const symbolContainer = document.createElement("span");
     symbolContainer.className = "layer-control-symbol";
     symbolContainer.innerHTML = svgMarkup;
-    symbolContainer.title = `Layer type: ${layerType}`;
+    symbolContainer.title = this.labels.layerType(layerType);
     if (layerType === "fill") symbolContainer.dataset.previewLayerId = layerId;
 
     return symbolContainer;
@@ -2123,7 +2147,7 @@ export class LayerControl implements IControl {
     const symbolContainer = document.createElement("span");
     symbolContainer.className = "background-legend-layer-symbol";
     symbolContainer.innerHTML = svgMarkup;
-    symbolContainer.title = `Layer type: ${layer.type}`;
+    symbolContainer.title = this.labels.layerType(layer.type);
     if (layer.type === "fill") symbolContainer.dataset.previewLayerId = layer.id;
 
     return symbolContainer;
@@ -2156,7 +2180,7 @@ export class LayerControl implements IControl {
     const symbolContainer = document.createElement("span");
     symbolContainer.className = "layer-control-symbol";
     symbolContainer.innerHTML = svgMarkup;
-    symbolContainer.title = "Background layers";
+    symbolContainer.title = this.labels.backgroundSymbol;
 
     return symbolContainer;
   }
@@ -2220,7 +2244,7 @@ export class LayerControl implements IControl {
 
     const label = document.createElement("span");
     label.className = "layer-control-opacity-input-label";
-    label.textContent = "Opacity";
+    label.textContent = this.labels.opacity;
 
     const field = document.createElement("div");
     field.className = "layer-control-opacity-input-field";
@@ -2253,7 +2277,7 @@ export class LayerControl implements IControl {
       if (!Number.isNaN(pct)) {
         const opacity = pct / 100;
         slider.value = String(opacity);
-        slider.title = `Opacity: ${pct}%`;
+        slider.title = this.labels.opacityTitle(pct);
         applyOpacity(opacity);
       }
       this.hideOpacityInput();
@@ -2506,11 +2530,8 @@ export class LayerControl implements IControl {
     button.className =
       "layer-control-style-button layer-control-background-legend-button";
     button.innerHTML = "&#9881;"; // Gear icon (same as style button)
-    button.title = "Show background layer details";
-    button.setAttribute(
-      "aria-label",
-      "Show background layer visibility controls",
-    );
+    button.title = this.labels.backgroundDetails;
+    button.setAttribute("aria-label", this.labels.backgroundDetailsAriaLabel);
     button.setAttribute(
       "aria-expanded",
       String(this.state.backgroundLegendOpen),
@@ -2619,12 +2640,12 @@ export class LayerControl implements IControl {
 
     const title = document.createElement("span");
     title.className = "background-legend-title";
-    title.textContent = "Background Layers";
+    title.textContent = this.labels.backgroundPanelTitle;
 
     const closeBtn = document.createElement("button");
     closeBtn.className = "background-legend-close";
     closeBtn.innerHTML = "&times;";
-    closeBtn.title = "Close";
+    closeBtn.title = this.labels.close;
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.closeBackgroundLegend();
@@ -2639,14 +2660,14 @@ export class LayerControl implements IControl {
 
     const showAllBtn = document.createElement("button");
     showAllBtn.className = "background-legend-action-btn";
-    showAllBtn.textContent = "Show All";
+    showAllBtn.textContent = this.labels.showAll;
     showAllBtn.addEventListener("click", () =>
       this.setAllBackgroundLayersVisibility(true),
     );
 
     const hideAllBtn = document.createElement("button");
     hideAllBtn.className = "background-legend-action-btn";
-    hideAllBtn.textContent = "Hide All";
+    hideAllBtn.textContent = this.labels.hideAll;
     hideAllBtn.addEventListener("click", () =>
       this.setAllBackgroundLayersVisibility(false),
     );
@@ -2674,7 +2695,7 @@ export class LayerControl implements IControl {
     const filterLabel = document.createElement("label");
     filterLabel.className = "background-legend-filter-label";
     filterLabel.htmlFor = "background-legend-only-rendered";
-    filterLabel.textContent = "Only rendered";
+    filterLabel.textContent = this.labels.onlyRendered;
 
     filterRow.appendChild(filterCheckbox);
     filterRow.appendChild(filterLabel);
@@ -2710,7 +2731,7 @@ export class LayerControl implements IControl {
 
     const label = document.createElement("div");
     label.className = "background-legend-presets-label";
-    label.textContent = "Saved configurations";
+    label.textContent = this.labels.savedConfigurations;
     section.appendChild(label);
 
     // Row 1: preset selector + apply/delete
@@ -2719,17 +2740,17 @@ export class LayerControl implements IControl {
 
     const select = document.createElement("select");
     select.className = "background-legend-presets-select";
-    select.title = "Saved configurations";
+    select.title = this.labels.savedConfigurations;
 
     const applyBtn = document.createElement("button");
     applyBtn.className = "background-legend-action-btn";
-    applyBtn.textContent = "Apply";
-    applyBtn.title = "Apply the selected configuration";
+    applyBtn.textContent = this.labels.apply;
+    applyBtn.title = this.labels.applyTitle;
 
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "background-legend-action-btn";
-    deleteBtn.textContent = "Delete";
-    deleteBtn.title = "Delete the selected configuration";
+    deleteBtn.textContent = this.labels.delete;
+    deleteBtn.title = this.labels.deleteTitle;
 
     const refreshSelect = (selected?: string) => {
       const presets = this.getBackgroundPresets();
@@ -2741,8 +2762,8 @@ export class LayerControl implements IControl {
       const placeholder = document.createElement("option");
       placeholder.value = "";
       placeholder.textContent = names.length
-        ? "Select a configuration…"
-        : "No saved configurations";
+        ? this.labels.selectConfiguration
+        : this.labels.noSavedConfigurations;
       placeholder.disabled = names.length > 0;
       select.appendChild(placeholder);
 
@@ -2789,13 +2810,13 @@ export class LayerControl implements IControl {
     const nameInput = document.createElement("input");
     nameInput.type = "text";
     nameInput.className = "background-legend-presets-input";
-    nameInput.placeholder = "Configuration name…";
+    nameInput.placeholder = this.labels.configurationNamePlaceholder;
     nameInput.maxLength = 60;
 
     const saveBtn = document.createElement("button");
     saveBtn.className = "background-legend-action-btn";
-    saveBtn.textContent = "Save";
-    saveBtn.title = "Save the current visibility as a configuration";
+    saveBtn.textContent = this.labels.save;
+    saveBtn.title = this.labels.saveTitle;
 
     const commitSave = () => {
       const name = nameInput.value.trim();
@@ -2915,7 +2936,8 @@ export class LayerControl implements IControl {
         // Layer type indicator
         const typeIndicator = document.createElement("span");
         typeIndicator.className = "background-legend-layer-type";
-        typeIndicator.textContent = layer.type;
+        typeIndicator.textContent =
+          this.labels.layerTypeBadges[layer.type] ?? layer.type;
 
         layerRow.appendChild(checkbox);
 
@@ -2938,8 +2960,8 @@ export class LayerControl implements IControl {
       const emptyMsg = document.createElement("p");
       emptyMsg.className = "background-legend-empty";
       emptyMsg.textContent = this.state.onlyRenderedFilter
-        ? "No rendered layers in current view."
-        : "No background layers found.";
+        ? this.labels.noRenderedLayers
+        : this.labels.noBackgroundLayers;
       container.appendChild(emptyMsg);
     }
   }
@@ -3209,11 +3231,17 @@ export class LayerControl implements IControl {
 
     if (isCustomLayer) {
       // Custom layers don't support style editing - show info panel instead
-      button.title = "Layer info (style editing not available)";
-      button.setAttribute("aria-label", `Layer info for ${layerId}`);
+      button.title = this.labels.layerInfoButton;
+      button.setAttribute(
+        "aria-label",
+        this.labels.layerInfoAriaLabel(layerId),
+      );
     } else {
-      button.title = "Edit layer style";
-      button.setAttribute("aria-label", `Edit style for ${layerId}`);
+      button.title = this.labels.editStyleButton;
+      button.setAttribute(
+        "aria-label",
+        this.labels.editStyleAriaLabel(layerId),
+      );
     }
 
     button.addEventListener("click", (e) => {
@@ -3336,12 +3364,12 @@ export class LayerControl implements IControl {
 
     const title = document.createElement("span");
     title.className = "style-editor-title";
-    title.textContent = "Layer Info";
+    title.textContent = this.labels.layerInfoTitle;
 
     const closeBtn = document.createElement("button");
     closeBtn.className = "style-editor-close";
     closeBtn.innerHTML = "&times;";
-    closeBtn.title = "Close";
+    closeBtn.title = this.labels.close;
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.closeStyleEditor(layerId);
@@ -3356,7 +3384,7 @@ export class LayerControl implements IControl {
 
     const infoText = document.createElement("p");
     infoText.className = "layer-control-custom-info-text";
-    infoText.textContent = `This is a custom layer. Style editing is not available for this layer type. Use the visibility toggle and opacity slider to control the layer.`;
+    infoText.textContent = this.labels.customLayerInfo;
 
     content.appendChild(infoText);
 
@@ -3366,8 +3394,8 @@ export class LayerControl implements IControl {
 
     const removeBtn = document.createElement("button");
     removeBtn.className = "style-editor-button style-editor-button-remove";
-    removeBtn.textContent = "Remove Layer";
-    removeBtn.title = "Remove layer from map";
+    removeBtn.textContent = this.labels.removeLayer;
+    removeBtn.title = this.labels.removeLayerTitle;
     removeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.showRemoveConfirmation(editor, () => {
@@ -3378,7 +3406,7 @@ export class LayerControl implements IControl {
 
     const closeActionBtn = document.createElement("button");
     closeActionBtn.className = "style-editor-button style-editor-button-close";
-    closeActionBtn.textContent = "Close";
+    closeActionBtn.textContent = this.labels.close;
     closeActionBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.closeStyleEditor(layerId);
@@ -3426,12 +3454,12 @@ export class LayerControl implements IControl {
 
     const title = document.createElement("span");
     title.className = "style-editor-title";
-    title.textContent = "Edit Style";
+    title.textContent = this.labels.editStyleTitle;
 
     const closeBtn = document.createElement("button");
     closeBtn.className = "style-editor-close";
     closeBtn.innerHTML = "&times;";
-    closeBtn.title = "Close";
+    closeBtn.title = this.labels.close;
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.closeStyleEditor(layerId);
@@ -3446,13 +3474,7 @@ export class LayerControl implements IControl {
     controls.className = "style-editor-controls";
 
     // Type display names
-    const typeLabels: Record<string, string> = {
-      fill: "Fill",
-      line: "Line",
-      circle: "Circle",
-      symbol: "Symbol",
-      raster: "Raster",
-    };
+    const typeLabels: Record<string, string> = this.labels.layerTypeNames;
 
     // Add controls for each layer type, using the first native layer of that type
     for (const [type, ids] of layersByType) {
@@ -3476,7 +3498,7 @@ export class LayerControl implements IControl {
 
     const resetBtn = document.createElement("button");
     resetBtn.className = "style-editor-button style-editor-button-reset";
-    resetBtn.textContent = "Reset Style";
+    resetBtn.textContent = this.labels.resetStyle;
     resetBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       // Reset all native sublayers
@@ -3518,8 +3540,8 @@ export class LayerControl implements IControl {
 
     const removeBtn = document.createElement("button");
     removeBtn.className = "style-editor-button style-editor-button-remove";
-    removeBtn.textContent = "Remove Layer";
-    removeBtn.title = "Remove layer from map";
+    removeBtn.textContent = this.labels.removeLayer;
+    removeBtn.title = this.labels.removeLayerTitle;
     removeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.showRemoveConfirmation(editor, () => {
@@ -3530,7 +3552,7 @@ export class LayerControl implements IControl {
 
     const closeActionBtn = document.createElement("button");
     closeActionBtn.className = "style-editor-button style-editor-button-close";
-    closeActionBtn.textContent = "Close";
+    closeActionBtn.textContent = this.labels.close;
     closeActionBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.closeStyleEditor(layerId);
@@ -3597,12 +3619,12 @@ export class LayerControl implements IControl {
 
     const title = document.createElement("span");
     title.className = "style-editor-title";
-    title.textContent = "Edit Style";
+    title.textContent = this.labels.editStyleTitle;
 
     const closeBtn = document.createElement("button");
     closeBtn.className = "style-editor-close";
     closeBtn.innerHTML = "&times;";
-    closeBtn.title = "Close";
+    closeBtn.title = this.labels.close;
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.closeStyleEditor(layerId);
@@ -3624,7 +3646,7 @@ export class LayerControl implements IControl {
 
     const resetBtn = document.createElement("button");
     resetBtn.className = "style-editor-button style-editor-button-reset";
-    resetBtn.textContent = "Reset Style";
+    resetBtn.textContent = this.labels.resetStyle;
     resetBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.resetLayerStyle(layerId);
@@ -3632,8 +3654,8 @@ export class LayerControl implements IControl {
 
     const removeBtn = document.createElement("button");
     removeBtn.className = "style-editor-button style-editor-button-remove";
-    removeBtn.textContent = "Remove Layer";
-    removeBtn.title = "Remove layer from map";
+    removeBtn.textContent = this.labels.removeLayer;
+    removeBtn.title = this.labels.removeLayerTitle;
     removeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.showRemoveConfirmation(editor, () => {
@@ -3644,7 +3666,7 @@ export class LayerControl implements IControl {
 
     const closeActionBtn = document.createElement("button");
     closeActionBtn.className = "style-editor-button style-editor-button-close";
-    closeActionBtn.textContent = "Close";
+    closeActionBtn.textContent = this.labels.close;
     closeActionBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.closeStyleEditor(layerId);
@@ -3686,7 +3708,8 @@ export class LayerControl implements IControl {
         this.addSymbolControls(container, layerId);
         break;
       default:
-        container.textContent = `Style controls for ${layerType} layers not yet implemented.`;
+        container.textContent =
+          this.labels.styleControlsNotImplemented(layerType);
     }
   }
 
@@ -3876,29 +3899,30 @@ export class LayerControl implements IControl {
 
     const label = document.createElement("label");
     label.className = "style-control-label";
-    label.textContent = "Fill Pattern";
+    label.textContent = this.labels.fillPattern;
     group.appendChild(label);
 
     const currentLabel = document.createElement("div");
     currentLabel.className = "style-control-pattern-current";
     if (mixed) {
-      currentLabel.textContent = "Current: Multiple patterns";
+      currentLabel.textContent = this.labels.patternCurrentMultiple;
     } else if (kind === "none") {
-      currentLabel.textContent = "Current: None (solid fill)";
+      currentLabel.textContent = this.labels.patternCurrentNone;
     } else if (kind === "constant" && missing) {
-      currentLabel.textContent = `Current: ${current} (image not loaded)`;
+      currentLabel.textContent = this.labels.patternCurrentNotLoaded(
+        String(current),
+      );
     } else if (kind === "constant") {
-      currentLabel.textContent = `Current: ${current}`;
+      currentLabel.textContent = this.labels.patternCurrent(String(current));
     } else {
-      currentLabel.textContent =
-        "Current: data-driven expression — select a pattern or None to replace it";
+      currentLabel.textContent = this.labels.patternCurrentExpression;
     }
     group.appendChild(currentLabel);
 
     const list = document.createElement("div");
     list.className = "style-control-pattern-list";
     list.setAttribute("role", "listbox");
-    list.setAttribute("aria-label", "Fill pattern");
+    list.setAttribute("aria-label", this.labels.fillPatternAriaLabel);
 
     const addOption = (
       patternId: string | null,
@@ -3963,16 +3987,21 @@ export class LayerControl implements IControl {
     };
 
     if (missing) {
-      addOption(current as string, `${current} (not loaded)`, undefined, true);
+      addOption(
+        current as string,
+        this.labels.patternOptionNotLoaded(String(current)),
+        undefined,
+        true,
+      );
     }
-    addOption(null, "None (solid fill)");
+    addOption(null, this.labels.patternNone);
     images.forEach(({ id, image }) => addOption(id, id, image));
     group.appendChild(list);
 
     if (images.length === 0) {
       const empty = document.createElement("div");
       empty.className = "style-control-pattern-empty";
-      empty.textContent = "No images loaded in the map style.";
+      empty.textContent = this.labels.noImagesInStyle;
       group.appendChild(empty);
     }
 
@@ -3980,19 +4009,16 @@ export class LayerControl implements IControl {
     hint.className = "style-control-pattern-hint";
     if (mixed) {
       hint.textContent = nonSdfPatternSelected
-        ? "Grouped layers use different patterns. Fill Color is disabled because at least one uses a non-SDF pattern. Selecting an option applies it to all."
-        : "Grouped layers use different patterns. Selecting an option applies it to all.";
+        ? this.labels.patternMixedNonSdf
+        : this.labels.patternMixed;
     } else if (kind === "none" || kind === "expression") {
       hint.hidden = true;
     } else if (missing) {
-      hint.textContent =
-        "This image is not loaded in the map. The layer is unchanged until you choose another option.";
+      hint.textContent = this.labels.patternNotLoaded;
     } else if (selectedImage?.image.sdf) {
-      hint.textContent =
-        "SDF pattern: Fill Color recolors this pattern for this layer only.";
+      hint.textContent = this.labels.patternSdf;
     } else {
-      hint.textContent =
-        "This pattern keeps its own colors; Fill Color is disabled while it is selected.";
+      hint.textContent = this.labels.patternOwnColors;
     }
     group.appendChild(hint);
   }
@@ -4426,6 +4452,14 @@ export class LayerControl implements IControl {
   }
 
   /**
+   * Name of a style property in the editor: the translation from
+   * `labels.styleProperties` when given, otherwise the built-in English name.
+   */
+  private styleLabel(property: string, fallback: string): string {
+    return this.labels.styleProperties[property] ?? fallback;
+  }
+
+  /**
    * Create a color control
    */
   private createColorControl(
@@ -4436,6 +4470,7 @@ export class LayerControl implements IControl {
     initialValue: string,
     managed = false,
   ): HTMLElement {
+    label = this.styleLabel(property, label);
     const controlGroup = document.createElement("div");
     controlGroup.className = "style-control-group";
     if (managed) controlGroup.dataset.managed = "true";
@@ -4498,6 +4533,7 @@ export class LayerControl implements IControl {
     step: number,
     managed = false,
   ): HTMLElement {
+    label = this.styleLabel(property, label);
     const controlGroup = document.createElement("div");
     controlGroup.className = "style-control-group";
     if (managed) controlGroup.dataset.managed = "true";
@@ -4526,8 +4562,11 @@ export class LayerControl implements IControl {
     valueDisplay.type = "button";
     valueDisplay.className = "style-control-value";
     valueDisplay.textContent = formatNumericValue(initialValue, step);
-    valueDisplay.title = `Click to enter an exact ${label.toLowerCase()}`;
-    valueDisplay.setAttribute("aria-label", `Edit ${label}`);
+    valueDisplay.title = this.labels.editExactValueTitle(label);
+    valueDisplay.setAttribute(
+      "aria-label",
+      this.labels.editValueAriaLabel(label),
+    );
 
     const updateValue = (value: number) => {
       // A range input may snap its thumb to a coarse step. Keep the exact
@@ -4663,24 +4702,24 @@ export class LayerControl implements IControl {
     switch (property) {
       case "fill-outline-color":
         if (targetIds.every((id) => paint(id, "fill-antialias") === false)) {
-          return "Outline color requires fill antialiasing, which is turned off for this layer.";
+          return this.labels.outlineNeedsAntialias;
         }
         if (targetIds.every((id) => !isUnsetValue(paint(id, "fill-pattern")))) {
-          return "Outline color has no effect while a fill pattern is set.";
+          return this.labels.outlineWithFillPattern;
         }
         return null;
       case "line-color":
         return targetIds.every((id) => !isUnsetValue(paint(id, "line-pattern")))
-          ? "Line color has no effect while a line pattern is set."
+          ? this.labels.lineColorWithLinePattern
           : null;
       case "text-color":
       case "text-opacity":
         return targetIds.every((id) => isUnsetValue(layout(id, "text-field")))
-          ? "Requires a text-field; this layer has no text to style."
+          ? this.labels.needsTextField
           : null;
       case "icon-opacity":
         return targetIds.every((id) => isUnsetValue(layout(id, "icon-image")))
-          ? "Requires an icon-image; this layer has no icon to style."
+          ? this.labels.needsIconImage
           : null;
       default:
         return null;
@@ -4732,14 +4771,18 @@ export class LayerControl implements IControl {
             .find((entry) => "expressionOf" in entry)?.expressionOf;
 
     let reason = this.getDependencyReason(targetIds, spec.property);
-    if (!reason && expressionOf) {
+    if (reason === null && expressionOf) {
       const owner = STYLE_PROPERTY_SPEC_BY_PROPERTY[expressionOf];
       const ownerLabel =
-        owner && owner.kind !== "pattern" ? owner.label : expressionOf;
+        owner && owner.kind !== "pattern"
+          ? this.styleLabel(owner.property, owner.label)
+          : expressionOf;
       reason =
         expressionOf === spec.property
-          ? `${spec.label} uses a data-driven expression, which the editor cannot edit. The value shown is a placeholder.`
-          : `Inherits ${ownerLabel}, which uses a data-driven expression the editor cannot edit. The value shown is a placeholder.`;
+          ? this.labels.expressionNotEditable(
+              this.styleLabel(spec.property, spec.label),
+            )
+          : this.labels.inheritsExpression(ownerLabel);
     }
 
     // Leave a control the user is dragging alone, as refreshStyleEditor does.
@@ -4770,7 +4813,8 @@ export class LayerControl implements IControl {
     reason: string | null,
   ): void {
     let reasonEl = group.querySelector<HTMLElement>(".style-control-reason");
-    if (reason) {
+    // Any string, even an empty translation, marks the control unavailable.
+    if (reason !== null) {
       group.dataset.unavailableReason = reason;
       group.title = reason;
       if (!reasonEl) {
@@ -5004,7 +5048,9 @@ export class LayerControl implements IControl {
 
       if (opacitySlider) {
         opacitySlider.value = String(opacity);
-        opacitySlider.title = `Opacity: ${Math.round(opacity * 100)}%`;
+        opacitySlider.title = this.labels.opacityTitle(
+          Math.round(opacity * 100),
+        );
       }
     }
   }
@@ -5313,52 +5359,72 @@ export class LayerControl implements IControl {
     menu.style.display = "none";
 
     // Rename
-    const renameItem = this.createContextMenuItem("Rename", "✏️", () => {
-      if (this.state.contextMenu.targetLayerId) {
-        this.startRenaming(this.state.contextMenu.targetLayerId);
-      }
-      this.hideContextMenu();
-    });
+    const renameItem = this.createContextMenuItem(
+      this.labels.rename,
+      "✏️",
+      () => {
+        if (this.state.contextMenu.targetLayerId) {
+          this.startRenaming(this.state.contextMenu.targetLayerId);
+        }
+        this.hideContextMenu();
+      },
+    );
 
     // Zoom to layer
-    const zoomItem = this.createContextMenuItem("Zoom to Layer", "🔍", () => {
-      if (this.state.contextMenu.targetLayerId) {
-        this.zoomToLayer(this.state.contextMenu.targetLayerId);
-      }
-      this.hideContextMenu();
-    });
+    const zoomItem = this.createContextMenuItem(
+      this.labels.zoomToLayer,
+      "🔍",
+      () => {
+        if (this.state.contextMenu.targetLayerId) {
+          this.zoomToLayer(this.state.contextMenu.targetLayerId);
+        }
+        this.hideContextMenu();
+      },
+    );
 
     // Separator
     const sep1 = document.createElement("div");
     sep1.className = "context-menu-separator";
 
     // Move up
-    const moveUpItem = this.createContextMenuItem("Move Up", "↑", () => {
-      if (this.state.contextMenu.targetLayerId) {
-        this.moveLayerUp(this.state.contextMenu.targetLayerId);
-      }
-      this.hideContextMenu();
-    });
+    const moveUpItem = this.createContextMenuItem(
+      this.labels.moveUp,
+      "↑",
+      () => {
+        if (this.state.contextMenu.targetLayerId) {
+          this.moveLayerUp(this.state.contextMenu.targetLayerId);
+        }
+        this.hideContextMenu();
+      },
+    );
 
     // Move to top
-    const moveTopItem = this.createContextMenuItem("Move to Top", "⤒", () => {
-      if (this.state.contextMenu.targetLayerId) {
-        this.moveLayerToTop(this.state.contextMenu.targetLayerId);
-      }
-      this.hideContextMenu();
-    });
+    const moveTopItem = this.createContextMenuItem(
+      this.labels.moveToTop,
+      "⤒",
+      () => {
+        if (this.state.contextMenu.targetLayerId) {
+          this.moveLayerToTop(this.state.contextMenu.targetLayerId);
+        }
+        this.hideContextMenu();
+      },
+    );
 
     // Move down
-    const moveDownItem = this.createContextMenuItem("Move Down", "↓", () => {
-      if (this.state.contextMenu.targetLayerId) {
-        this.moveLayerDown(this.state.contextMenu.targetLayerId);
-      }
-      this.hideContextMenu();
-    });
+    const moveDownItem = this.createContextMenuItem(
+      this.labels.moveDown,
+      "↓",
+      () => {
+        if (this.state.contextMenu.targetLayerId) {
+          this.moveLayerDown(this.state.contextMenu.targetLayerId);
+        }
+        this.hideContextMenu();
+      },
+    );
 
     // Move to bottom
     const moveBottomItem = this.createContextMenuItem(
-      "Move to Bottom",
+      this.labels.moveToBottom,
       "⤓",
       () => {
         if (this.state.contextMenu.targetLayerId) {
@@ -5374,7 +5440,7 @@ export class LayerControl implements IControl {
 
     // Remove layer
     const removeItem = this.createContextMenuItem(
-      "Remove Layer",
+      this.labels.removeLayer,
       "🗑️",
       () => {
         if (this.state.contextMenu.targetLayerId) {
@@ -6130,8 +6196,10 @@ export class LayerControl implements IControl {
       <svg class="layer-control-remove-confirm-icon" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
       </svg>
-      <span>Remove this layer?</span>
+      <span></span>
     `;
+    // Set as text so a translated string is never parsed as HTML.
+    message.querySelector("span")!.textContent = this.labels.removeLayerConfirm;
 
     const buttons = document.createElement("div");
     buttons.className = "layer-control-remove-confirm-buttons";
@@ -6139,7 +6207,7 @@ export class LayerControl implements IControl {
     const cancelBtn = document.createElement("button");
     cancelBtn.className =
       "layer-control-remove-confirm-btn layer-control-remove-confirm-btn-cancel";
-    cancelBtn.textContent = "Cancel";
+    cancelBtn.textContent = this.labels.cancel;
     cancelBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       confirmEl.remove();
@@ -6148,7 +6216,7 @@ export class LayerControl implements IControl {
     const confirmBtn = document.createElement("button");
     confirmBtn.className =
       "layer-control-remove-confirm-btn layer-control-remove-confirm-btn-confirm";
-    confirmBtn.textContent = "Remove";
+    confirmBtn.textContent = this.labels.remove;
     confirmBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       confirmEl.remove();
@@ -6253,7 +6321,7 @@ export class LayerControl implements IControl {
       <circle cx="5" cy="13" r="1.5"/>
       <circle cx="11" cy="13" r="1.5"/>
     </svg>`;
-    handle.title = "Drag to reorder";
+    handle.title = this.labels.dragToReorder;
 
     // Pointer events for dragging
     handle.addEventListener("pointerdown", (e) => {

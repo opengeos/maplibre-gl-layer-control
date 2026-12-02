@@ -252,6 +252,7 @@ function MapComponent() {
 | `onBackgroundPresetsChange` | `(presets: BackgroundPresets) => void` | `undefined` | Called whenever the saved preset set changes (created or deleted); applying a preset does not change the set, so it does not fire |
 | `onBackgroundVisibilityChange` | `(visible: boolean) => void` | `undefined` | Called when the Background (basemap) group is toggled via the checkbox; mirror it into your own store to keep external basemap UI in sync |
 | `onBackgroundOpacityChange` | `(opacity: number) => void` | `undefined` | Called when the Background (basemap) group opacity slider changes; mirror it into your own store to keep external basemap UI in sync |
+| `labels` | `LayerControlLabelOverrides` | English strings | Replacement texts for the control's interface, to translate it. See [Translating the interface](#translating-the-interface) |
 
 ### LayerState
 
@@ -342,6 +343,7 @@ See the [examples](./examples) folder for complete working examples:
 - **[categorized-legend](./examples/categorized-legend)** - Match fill and case line legends with live category/plain-color switching and local GeoJSON
 - **[dynamic-layers](./examples/dynamic-layers)** - Auto-detect layers added before or after control
 - **[background-legend](./examples/background-legend)** - Background layer visibility control
+- **[translated-labels](./examples/translated-labels)** - The whole interface in Italian with the `labels` option
 - **[react](./examples/react)** - React integration example
 - **[cdn](./examples/cdn)** - Browser-only example using CDN (no build step required)
 
@@ -415,6 +417,30 @@ layerControl.getBackgroundPresets();            // → { Minimal: { ... } }
 layerControl.applyBackgroundPreset('Minimal');  // → true if it existed
 layerControl.deleteBackgroundPreset('Minimal');
 ```
+
+### Translating the interface
+
+Every text the control shows (buttons, tooltips, ARIA labels, messages, the style editor and the context menu) can be replaced with the `labels` option. Pass only the strings you want to change; the rest keep their English defaults, so existing apps see no difference.
+
+```javascript
+const layerControl = new LayerControl({
+  labels: {
+    panelTitle: 'Livelli',
+    showAll: 'Mostra tutti',
+    hideAll: 'Nascondi tutti',
+    background: 'Sfondo',
+    // Strings that contain a value are functions
+    opacityTitle: (percent) => `Opacità: ${percent}%`,
+    // Style editor property names, keyed by MapLibre paint property
+    styleProperties: { 'fill-color': 'Colore di riempimento' },
+  },
+});
+```
+
+- The full list of keys, with their English text, is the `LayerControlLabels` type; `DEFAULT_LABELS` is exported too.
+- `background` changes only the displayed name of the Background row: its ID in `layerStates` stays `"Background"`.
+- `layerTypeNames`, `layerTypeBadges` (the type tags in the Background Layers panel) and `styleProperties` are merged entry by entry, so you can override a single layer type or property.
+- The [translated-labels](./examples/translated-labels) example has a complete Italian translation (`labels-it.ts`).
 
 ### Custom Layer Adapters
 

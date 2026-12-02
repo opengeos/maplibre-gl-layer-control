@@ -37,3 +37,7 @@ export type {
   InternalControlState,
   OriginalStyle,
 } from './lib/core/types';
+export type {
+  LayerControlLabels,
+  LayerControlLabelOverrides,
+} from './lib/core/labels';
