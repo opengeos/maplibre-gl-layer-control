@@ -1,4 +1,5 @@
 // MapLibre types are used implicitly via 'maplibre-gl' package
+import type { LayerControlLabels } from "./labels";
 
 /**
  * State for a single layer
@@ -284,6 +285,11 @@ export interface LayerControlOptions {
    * not change the stored set, so it does not trigger this callback.
    */
   onBackgroundPresetsChange?: (presets: BackgroundPresets) => void;
+  /**
+   * Replacement texts for the control's interface, to translate it. Strings
+   * left out keep their English default (see `DEFAULT_LABELS`).
+   */
+  labels?: Partial<LayerControlLabels>;
 }
 
 /**

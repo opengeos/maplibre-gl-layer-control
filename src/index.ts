@@ -18,6 +18,8 @@ export type {
   BackgroundLayerVisibility,
   BackgroundPresets,
 } from './lib/core/types';
+export { DEFAULT_LABELS } from './lib/core/labels';
+export type { LayerControlLabels } from './lib/core/labels';
 
 // Re-export utilities for advanced use cases
 export { normalizeColor, rgbToHex } from './lib/utils/colorUtils';
